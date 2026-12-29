@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Jarvis</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jarvis"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0c121e">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{--ground:#0c121e;--box:#182234;--line:#2b3a52;--ink:#eef3fa;--soft:#a5b4c9;--blue:#46aeff;--warm:#ffc27a;color-scheme:dark}
+*{box-sizing:border-box}html{height:100%;background:var(--ground)}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:17px/1.42 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-text-size-adjust:100%;overflow:hidden}
+body>*{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));width:100%;max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:12px;border-bottom:1px solid var(--line)}
+#ring{width:30px;height:30px;border-radius:50%;border:4px solid var(--soft);flex:none;transition:border-color .2s}#ring.on{border-color:var(--blue)}#ring.busy{border-color:var(--blue);border-right-color:transparent;animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#ring.busy{animation:none}}
+h1{font-size:20px;line-height:1.2;margin:0}#state{margin:0;font-size:14px;color:var(--soft)}header div{flex:1;min-width:0}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-top:16px;padding-bottom:16px}main>:first-child{margin-top:auto}
+.said,.mine{max-width:86%;padding:10px 14px;border-radius:18px;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.said{background:var(--box);align-self:flex-start;border-bottom-left-radius:6px}.mine{background:var(--blue);color:#06182b;align-self:flex-end;border-bottom-right-radius:6px}.trouble{border:1px solid var(--warm)}
+.hint{color:var(--soft);font-size:15px;margin:0;text-align:center}.said a{color:var(--blue)}
+button{font:inherit;color:inherit;background:var(--box);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:8px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:active{background:#22304a}button:disabled{opacity:.45}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#quick{display:flex;gap:8px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}#quick::-webkit-scrollbar{display:none}#quick button{flex:none;font-size:15px}
+#yes{display:flex;gap:10px;padding-top:6px;padding-bottom:4px}#yes button{flex:1;font-weight:600}#yes button:first-child,#go{background:var(--blue);color:#06182b;border-color:var(--blue)}[hidden]{display:none!important}
+form{display:flex;gap:8px;padding-top:6px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}input{flex:1;min-width:0;font:inherit;color:inherit;background:var(--box);border:1px solid var(--line);border-radius:22px;padding:10px 16px;min-height:46px}input::placeholder{color:var(--soft)}#go{font-weight:600;min-width:78px}
+body>dialog{margin:auto;background:var(--box);color:inherit;border:1px solid var(--line);border-radius:18px;padding:20px;width:min(90vw,360px)}dialog::backdrop{background:#000a}dialog p{margin:0 0 16px}dialog div{display:grid;gap:10px}
+</style></head><body>
+<header><span id="ring" aria-hidden="true"></span><div><h1>Jarvis</h1><p id="state" aria-live="polite">Looking for your laptop</p></div><button id="off" type="button" aria-label="Turn the remote off">Turn off</button></header>
+<main id="talk" aria-live="polite"></main>
+<div id="quick"></div>
+<div id="yes" hidden><button type="button">Yes</button><button type="button">No</button></div>
+<form><input id="q" type="text" placeholder="Tell Jarvis what to do" aria-label="Tell Jarvis what to do" autocomplete="off" enterkeyhint="send" maxlength="500"><button id="go" type="submit">Send</button></form>
+<dialog id="sure"><p>Turn the remote off? You can only turn it on again at your laptop: right click on the ring beside the clock.</p><div><button type="button">Turn it off</button><button type="button">Keep it on</button></div></dialog>
+<script>{
+const $=q=>document.querySelector(q),talk=$("#talk"),SERVER="http://your-server.your-tailnet.ts.net:8098/phone";let busy=null,misses=0,open=true;
+const QUICK=[["What's on my screen?"],["How's my laptop doing?"],["Lock my laptop"],["Lights on","turn my lights on"],["Lights off","turn my lights off"],["Pause or play","pause the music"],["Volume 30","set the volume to 30 percent"],["Timer 10 min","set a timer for 10 minutes"],["What can you do?"]];
+const add=(cls,text)=>{const p=document.createElement("p");p.className=cls;p.textContent=text;talk.append(p);talk.scrollTop=talk.scrollHeight;return p};
+const post=(what,d)=>fetch(what,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d??{})});
+const yes=on=>{$("#yes").hidden=!on};
+const work=on=>{$("#go").textContent=on?"Stop":"Send";$("#ring").className=on?"busy":open?"on":""};
+function gone(p){p.classList.add("trouble");p.textContent="Your laptop doesn't answer. It's asleep, off, or Tailscale is off on this phone. ";const a=document.createElement("a");a.href=SERVER;a.textContent="Ask Jarvis on your server";p.append(a)}
+async function ask(q,shown){
+  if(busy)await stop();yes(false);add("mine",shown??q);const p=add("said","…"),me=busy={};work(true);let text="";
+  try{const r=await post("ask",{q}),read=r.body.getReader(),words=new TextDecoder();let rest="";
+    const take=l=>{if(!l.trim())return;const d=JSON.parse(l);if(d.say){text+=(text?" ":"")+d.say;p.textContent=text;talk.scrollTop=talk.scrollHeight}if(d.done&&busy===me)yes(d.yes)};
+    if(r.status===404){p.textContent="This phone isn't linked any more. Say to Jarvis on your laptop: link my phone.";return}
+    for(;;){const{done,value}=await read.read();rest+=words.decode(value??new Uint8Array(),{stream:!done});const l=rest.split("\n");rest=done?"":l.pop();l.forEach(take);if(done)break}
+    if(!text)p.textContent="Done."
+  }catch{if(text)p.textContent=text+" (The connection broke off.)";else gone(p)}
+  finally{if(busy===me){busy=null;work(false)}look()}}
+async function stop(){busy=null;work(false);yes(false);try{await post("stop")}catch{}}
+const left=s=>s>=3600?Math.floor(s/3600)+" h "+Math.floor(s%3600/60)+" min":s>=60?Math.floor(s/60)+" min "+s%60+" s":s+" s";
+async function look(){let words;
+  try{const r=await fetch("state",{signal:AbortSignal.timeout(5000)});if(r.status===404){open=false;words="This phone isn't linked any more"}else{const d=await r.json();misses=0;open=d.on;const t=d.timers[0];
+    words=!d.on?"The remote is off":d.mode==="ringing"?"It's ringing on your laptop":t?`${t.name||t.kind}: ${left(Math.max(0,t.left))} left`:`Laptop on, microphone ${d.microphone?"on":"off"}`}}
+  catch{if(++misses<2)return;open=false;words="Your laptop is asleep or off"}
+  $("#state").textContent=words;$("#go").disabled=$("#q").disabled=words==="The remote is off"||words.startsWith("This phone");$("#off").hidden=!open;if(!busy)work(false)}
+for(const [label,q] of QUICK){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>ask(q??label,label);$("#quick").append(b)}
+$("form").addEventListener("submit",e=>{e.preventDefault();const i=$("#q"),q=i.value.trim();if(busy&&!q)return stop();if(!q)return;i.value="";ask(q)});
+const [y,n]=document.querySelectorAll("#yes button");y.onclick=()=>ask("yes","Yes");n.onclick=()=>ask("no","No");
+$("#off").onclick=()=>$("#sure").showModal();const [sure,keep]=document.querySelectorAll("#sure button");keep.onclick=()=>$("#sure").close();sure.onclick=async()=>{$("#sure").close();try{await post("off")}catch{}look()};
+add("said","Tell me what I should do on your laptop, or tap one of the buttons.");
+if(!(matchMedia("(display-mode: standalone)").matches||navigator.standalone))add("hint",/iPhone|iPad/.test(navigator.userAgent)?"To keep me as an app: tap Share, then Add to Home Screen.":"To keep me as an app: open the browser's menu, then Add to Home screen.");
+// Home Base has this chat built in now. In a normal browser it finds this device's link by itself; an iPhone app keeps its own memory, so there it is copied over once
+{const link=location.pathname.replace(/[^/]*$/,"");try{localStorage.setItem("jarvis-link",link)}catch{}
+const p=add("hint","I live in Home Base now. "),b=document.createElement("button");b.type="button";b.textContent="Copy my link for Home Base";b.onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+link);b.textContent="Copied. In Home Base, tap Link laptop and paste"}catch{b.textContent="Copying didn't work"}};p.append(document.createElement("br"),b)}
+if(window.visualViewport){const fit=()=>{document.body.style.height=visualViewport.height+"px";scrollTo(0,0);talk.scrollTop=talk.scrollHeight};visualViewport.addEventListener("resize",fit)}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+look();setInterval(()=>{if(document.visibilityState==="visible"&&!busy)look()},3000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")look()});
+}</script></body></html>

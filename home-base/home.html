@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Home Base">
+<meta name="apple-mobile-web-app-title" content="Home Base">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Home Base</title>
+<style>
+  :root{
+    --bg:#05070d; --ink:#eaf2ff; --dim:#8c9ab7;
+    --glass:rgba(22,28,42,.55); --glassb:rgba(255,255,255,.08);
+    --cy:#5bd4ff; --vi:#b98bff; --mg:#ff8fe0; --gr:#5bf0c0; --am:#ffd166;
+    --mono:ui-monospace,"SF Mono","Cascadia Code","Roboto Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink); font:16px/1.4 var(--sans);
+    padding:max(20px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+    max-width:760px; margin:0 auto; min-height:100vh; position:relative; overflow-x:hidden;
+  }
+  /* ---- animated aurora + grid backdrop (GPU-cheap, pauses on reduced-motion) ---- */
+  .bg{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none}
+  .bg::before,.bg::after{content:""; position:absolute; width:70vmax; height:70vmax; border-radius:50%;
+    filter:blur(70px); opacity:.5; will-change:transform}
+  .bg::before{background:radial-gradient(circle,#1b6bff,transparent 60%); top:-25vmax; left:-20vmax;
+    animation:drift1 26s ease-in-out infinite}
+  .bg::after{background:radial-gradient(circle,#a24bff,transparent 60%); bottom:-28vmax; right:-22vmax;
+    animation:drift2 32s ease-in-out infinite}
+  .grid{position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.35;
+    background-image:linear-gradient(rgba(120,160,255,.06) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(120,160,255,.06) 1px,transparent 1px);
+    background-size:34px 34px;
+    -webkit-mask-image:radial-gradient(circle at 50% 30%,#000,transparent 85%);
+            mask-image:radial-gradient(circle at 50% 30%,#000,transparent 85%);}
+  @keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(12vmax,8vmax) scale(1.15)}}
+  @keyframes drift2{0%,100%{transform:translate(0,0) scale(1.05)}50%{transform:translate(-10vmax,-6vmax) scale(.9)}}
+  @media(prefers-reduced-motion:reduce){.bg::before,.bg::after{animation:none}}
+
+  /* ---- HUD header ---- */
+  header{margin:2px 4px 18px}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{width:34px; height:34px; border-radius:10px; flex:none; position:relative;
+    background:linear-gradient(135deg,var(--cy),var(--vi)); box-shadow:0 0 18px rgba(91,212,255,.5)}
+  .logo::after{content:""; position:absolute; inset:7px; border-radius:5px; border:2px solid rgba(5,7,13,.9)}
+  .brand .t{font-family:var(--mono); font-weight:700; font-size:.96rem; letter-spacing:.32em; text-transform:uppercase}
+  .status{display:flex; align-items:center; gap:7px; font-family:var(--mono); font-size:.66rem;
+    letter-spacing:.14em; color:var(--gr); border:1px solid rgba(91,240,192,.3); border-radius:999px;
+    padding:5px 10px; background:rgba(91,240,192,.07)}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--gr); box-shadow:0 0 8px var(--gr);
+    animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @media(prefers-reduced-motion:reduce){.dot{animation:none}}
+  .hero{margin-top:16px}
+  #clock{font-family:var(--mono); font-size:3rem; font-weight:700; line-height:1; letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,#eaf6ff,#7fb6ff); -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; text-shadow:0 0 40px rgba(91,212,255,.25)}
+  #clock .sec{font-size:1.1rem; color:var(--cy); -webkit-text-fill-color:var(--cy); margin-left:6px; letter-spacing:.1em}
+  .meta{margin-top:6px; color:var(--dim); font-size:.9rem}
+  .meta b{color:var(--ink); font-weight:600}
+
+  /* ---- sections + tiles ---- */
+  h2{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:.68rem;
+     text-transform:uppercase; letter-spacing:.2em; color:var(--dim); margin:26px 4px 12px; font-weight:600}
+  h2::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--glassb),transparent)}
+  .grid-t{display:grid; grid-template-columns:repeat(2,1fr); gap:13px}
+  @media(min-width:560px){.grid-t{grid-template-columns:repeat(3,1fr)}}
+  a.tile{position:relative; display:flex; flex-direction:column; gap:10px; text-decoration:none; color:var(--ink);
+    background:var(--glass); border:1px solid var(--glassb); border-radius:20px; padding:16px 15px 15px;
+    min-height:122px; overflow:hidden; isolation:isolate;
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    transition:transform .12s cubic-bezier(.2,.7,.3,1), border-color .2s, box-shadow .2s;}
+  a.tile::before{content:""; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg,transparent,var(--c,var(--cy)),transparent); opacity:.8}
+  a.tile::after{content:""; position:absolute; inset:0; z-index:-1; opacity:0; transition:opacity .25s;
+    background:radial-gradient(130% 80% at 50% -10%,color-mix(in srgb,var(--c,var(--cy)) 22%,transparent),transparent 70%)}
+  a.tile:active{transform:scale(.95)}
+  @media(hover:hover){a.tile:hover{border-color:color-mix(in srgb,var(--c,var(--cy)) 55%,transparent);
+    box-shadow:0 10px 30px rgba(0,0,0,.4), 0 0 0 1px color-mix(in srgb,var(--c,var(--cy)) 30%,transparent);
+    transform:translateY(-3px)} a.tile:hover::after{opacity:1}}
+  .ic{width:46px; height:46px; border-radius:13px; display:grid; place-items:center; font-size:1.55rem;
+    background:color-mix(in srgb,var(--c,var(--cy)) 16%,rgba(255,255,255,.03));
+    border:1px solid color-mix(in srgb,var(--c,var(--cy)) 30%,transparent);
+    box-shadow:0 0 18px color-mix(in srgb,var(--c,var(--cy)) 25%,transparent)}
+  .nm{font-weight:700; font-size:1.02rem; letter-spacing:-.01em}
+  .ds{color:var(--dim); font-size:.78rem; margin-top:auto; font-family:var(--mono); letter-spacing:.02em}
+  .arr{position:absolute; top:16px; right:15px; color:var(--dim); font-size:.9rem; opacity:.5; transition:.2s}
+  @media(hover:hover){a.tile:hover .arr{opacity:1; transform:translateX(2px); color:var(--c,var(--cy))}}
+
+  #status.bad{color:var(--am);border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.07)}#status.bad .dot{background:var(--am);box-shadow:0 0 8px var(--am)}
+  a.tile .led{position:absolute;top:20px;right:36px;width:8px;height:8px;border-radius:50%;background:var(--gr)}a.tile.down .led{background:#ff6b6b}a.tile.down .ds::after{content:" \00b7 not answering";color:#ff9c9c}
+  #jarvis{background:var(--glass);border:1px solid var(--glassb);border-radius:20px;padding:14px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);scroll-margin-top:12px}
+  .jh{display:flex;align-items:center;gap:10px}.jh small{color:var(--dim);flex:1;min-width:0}#ring{width:26px;height:26px;border-radius:50%;border:4px solid var(--dim);flex:none}#ring.on{border-color:var(--cy)}#ring.busy{border-color:var(--cy);border-right-color:transparent;animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
+  #jarvis button{font:inherit;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--glassb);border-radius:999px;min-height:42px;padding:0 14px;cursor:pointer;flex:none}#jarvis .jh button{font-size:.8rem}#send,#yes button:first-child,#voice[aria-pressed=true]{background:#1f6fae!important}
+  #talk{display:flex;flex-direction:column;gap:8px;max-height:38vh;overflow-y:auto;margin:10px 0}#talk:empty{margin:5px 0}#talk p{margin:0;padding:9px 13px;border-radius:16px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}.mine{align-self:flex-end;background:#1f6fae}.said{align-self:flex-start;background:rgba(255,255,255,.07)}
+  #askj,#linkf{display:flex;gap:8px}#linkf{margin-top:8px}#q,#lk{flex:1;min-width:0;font:inherit;color:inherit;background:rgba(0,0,0,.35);border:1px solid var(--glassb);border-radius:999px;padding:10px 16px;min-height:46px}#quick{display:flex;gap:8px;overflow-x:auto;margin-top:10px;scrollbar-width:none}#quick::-webkit-scrollbar{display:none}#yes{display:flex;gap:8px;margin-bottom:10px}[hidden]{display:none!important}
+  footer{color:var(--dim); font-size:.76rem; text-align:center; margin-top:30px; line-height:1.8;
+    font-family:var(--mono); letter-spacing:.02em}
+  footer b{color:var(--ink)} footer .k{color:var(--cy)}
+</style>
+</head>
+<body>
+  <div class="bg"></div><div class="grid"></div>
+
+  <header>
+    <div class="top">
+      <div class="brand"><div class="logo"></div><div class="t">Home&nbsp;Base</div></div>
+      <div class="status" id="status"><span class="dot"></span><span id="sys">CHECKING</span></div>
+    </div>
+    <div class="hero">
+      <div id="clock">&nbsp;</div>
+      <div class="meta"><span id="greet">Welcome back</span>, <b>the owner</b> &middot; <span id="date"></span></div>
+    </div>
+  </header>
+
+  <section id="jarvis" aria-label="Jarvis">
+    <div class="jh"><span id="ring"></span><b>Jarvis</b><small id="jstate">looking</small><button id="voice" type="button" aria-pressed="false">Voice off</button></div>
+    <div id="talk" aria-live="polite"></div><div id="yes" hidden><button type="button">Yes</button><button type="button">No</button></div>
+    <form id="askj"><input id="q" placeholder="Ask or tell Jarvis" aria-label="Ask or tell Jarvis" autocomplete="off" enterkeyhint="send" maxlength="500"><button id="send">Send</button></form><form id="linkf" hidden><input id="lk" placeholder="Paste your Jarvis link" aria-label="Paste your Jarvis link" autocomplete="off" autocapitalize="off"><button>Link</button></form><div id="quick"></div>
+  </section>
+
+  <h2>Talk &amp; Create</h2>
+  <div class="grid-t">
+    <a class="tile" data-up="daj" style="--c:var(--cy)" href="https://daj.your-tailnet.ts.net"><span class="arr">&rarr;</span><div class="ic">📓</div><div class="nm">DAJ</div><div class="ds">class notes</div></a>
+    <a class="tile" data-up="brain" style="--c:var(--vi)" href="http://your-server.your-tailnet.ts.net:11500"><span class="arr">&rarr;</span><div class="ic">🧠</div><div class="nm">Big Brain</div><div class="ds">private AI</div></a>
+    <a class="tile" style="--c:var(--vi)" href="../hq/"><span class="arr">&rarr;</span><div class="ic">🛰️</div><div class="nm">AI HQ</div><div class="ds">the AI's browser, live</div></a>
+    <a class="tile" data-up="nap" style="--c:var(--cy)" href="https://napdesk.your-tailnet.ts.net"><span class="arr">&rarr;</span><div class="ic">💤</div><div class="nm">Nap Desk</div><div class="ds">AI queue</div></a>
+    <a class="tile" style="--c:var(--mg)" href="https://discord.com/app"><span class="arr">&rarr;</span><div class="ic">🎨</div><div class="nm">Coloring Mill</div><div class="ds">discord agents</div></a>
+    <a class="tile" data-up="notes" style="--c:var(--mg)" href="https://notes.your-tailnet.ts.net"><span class="arr">&rarr;</span><div class="ic">✍️</div><div class="nm">Strike Notes</div><div class="ds">lab notebook</div></a>
+  </div>
+
+  <h2>Media</h2>
+  <div class="grid-t">
+    <a class="tile" data-up="photos" style="--c:var(--mg)" href="http://your-server.your-tailnet.ts.net:30041"><span class="arr">&rarr;</span><div class="ic">📷</div><div class="nm">Photos</div><div class="ds">immich</div></a>
+    <a class="tile" data-up="movies" style="--c:var(--mg)" href="http://your-server.your-tailnet.ts.net:30013"><span class="arr">&rarr;</span><div class="ic">🎬</div><div class="nm">Movies</div><div class="ds">jellyfin</div></a>
+  </div>
+
+  <h2>Home &amp; Server</h2>
+  <div class="grid-t">
+    <a class="tile" data-up="home" style="--c:var(--am)" href="http://your-server.your-tailnet.ts.net:8123"><span class="arr">&rarr;</span><div class="ic">💡</div><div class="nm">Smart Home</div><div class="ds">home assistant</div></a>
+    <a class="tile" data-up="dash" style="--c:var(--gr)" href="http://your-server.your-tailnet.ts.net:27973"><span class="arr">&rarr;</span><div class="ic">📊</div><div class="nm">Dashboard</div><div class="ds">live stats</div></a>
+    <a class="tile" data-up="kuma" style="--c:var(--gr)" href="http://your-server.your-tailnet.ts.net:31050"><span class="arr">&rarr;</span><div class="ic">⏱️</div><div class="nm">Uptime</div><div class="ds">kuma</div></a>
+    <a class="tile" data-up="drives" style="--c:var(--gr)" href="http://your-server.your-tailnet.ts.net:31054"><span class="arr">&rarr;</span><div class="ic">💽</div><div class="nm">Drive Health</div><div class="ds">scrutiny</div></a>
+    <a class="tile" data-up="pihole" style="--c:var(--gr)" href="http://your-server.your-tailnet.ts.net:20720/admin"><span class="arr">&rarr;</span><div class="ic">🛡️</div><div class="nm">Ad Blocker</div><div class="ds">pi-hole</div></a>
+    <a class="tile" data-up="nas" style="--c:var(--gr)" href="http://your-server.your-tailnet.ts.net"><span class="arr">&rarr;</span><div class="ic">⚙️</div><div class="nm">The Server</div><div class="ds">truenas</div></a>
+    <a class="tile" data-up="vault" style="--c:var(--gr)" href="https://vault.your-tailnet.ts.net:8443/"><span class="arr">&rarr;</span><div class="ic">🔑</div><div class="nm">Passwords</div><div class="ds">PIN for AIs</div></a>
+  </div>
+
+  <footer>
+    needs <b class="k">Tailscale ON</b> &middot; add to Home Screen for one tap<br>
+    iPhone: Share &rarr; <b>Add to Home Screen</b> &nbsp;|&nbsp; Android: menu &rarr; <b>Add to Home screen</b>
+  </footer>
+
+<script>
+  var pad=function(n){return(n<10?'0':'')+n;};
+  function tick(){
+    try{
+      var d=new Date(), h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
+      var ap=h<12?'AM':'PM', h12=h%12; if(h12===0)h12=12;
+      document.getElementById('clock').innerHTML=h12+':'+pad(m)+'<span class="sec">'+pad(s)+' '+ap+'</span>';
+      var g=h<5?'Still up':h<12?'Good morning':h<17?'Good afternoon':h<22?'Good evening':'Good night';
+      document.getElementById('greet').textContent=g;
+      document.getElementById('date').textContent=
+        d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+    }catch(e){}
+  }
+  tick(); setInterval(tick, 1000);
+  if(location.protocol==='file:') location.replace('https://your-laptop.your-tailnet.ts.net/base/');
+(function(){
+  const $=q=>document.querySelector(q),talk=$('#talk'),NAS='http://your-server.your-tailnet.ts.net:8098/phone',tiles=[...document.querySelectorAll('[data-up]')];
+  const home=(p,ms)=>fetch('api/'+p,{headers:{'X-Home':'1'},signal:AbortSignal.timeout(ms)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+  // which services answer, really checked
+  async function up(){try{const d=await home('up',12000),down=[];for(const t of tiles){const ok=d[t.dataset.up];if(!t.querySelector('.led')){const l=document.createElement('span');l.className='led';t.append(l)}t.classList.toggle('down',!ok);if(!ok)down.push(t.querySelector('.nm').textContent)}
+      butler=d.jarvis;$('#sys').textContent=down.length?down.length+' OFFLINE':'ALL ONLINE';$('#status').classList.toggle('bad',down.length>0);$('#status').title=down.join(', ')}
+    catch(e){butler=false;$('#sys').textContent='LAPTOP ASLEEP';$('#status').classList.add('bad');tiles.forEach(t=>{t.classList.remove('down');const l=t.querySelector('.led');if(l)l.remove()})}look()}
+  // Jarvis: on the laptop when this device is linked to it, otherwise on the server
+  let butler=false,laptop=false,busy=false,info='',halt=null,voice=localStorage.getItem('voice')==='1',link=localStorage.getItem('jarvis-link')||'';const sid='hb'+Math.random().toString(36).slice(2,10),player=new Audio();
+  const QS=['Lights on','Lights off',"What's the weather?","What's on my calendar?",'Read my notifications','What can you do?'],QL=['Lights on','Lights off',"How's my laptop doing?","Who's working?",'What needs me?',"I'm in class",'Pause the music','Lock my laptop'];
+  const add=(c,t)=>{const p=document.createElement('p');p.className=c;p.textContent=t;talk.append(p);while(talk.children.length>40)talk.firstChild.remove();talk.scrollTop=talk.scrollHeight;return p};
+  function chips(){const L0=laptop?QL:QS,k=L0.join()+!!link;if($('#quick').dataset.k===k)return;$('#quick').dataset.k=k;$('#quick').textContent='';for(const t of L0){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);$('#quick').append(b)}const x=document.createElement('button');x.type='button';x.textContent=laptop?'Turn laptop remote off':'Link laptop';x.onclick=laptop?off:()=>{$('#linkf').hidden=!$('#linkf').hidden;if(!$('#linkf').hidden)$('#lk').focus()};if(laptop)$('#quick').append(x);else if(!link)$('#quick').prepend(x);$('#quick').scrollLeft=0}
+  async function off(){if(!confirm('Turn the laptop remote off? You can only turn it on again at your laptop.'))return;try{await fetch(link+'off',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}look()}
+  $('#linkf').onsubmit=async e=>{e.preventDefault();const m=/\/jarvis\/[\w-]{32}(?=\/|$)/.exec($('#lk').value);$('#lk').value='';let ok=false;if(m)try{ok=(await fetch(m[0]+'/state')).ok}catch(e){}if(!ok){add('said',"That link doesn't work. In the old Jarvis app, tap Copy my link for Home Base. No Jarvis app? Say to Jarvis on your laptop: link my phone.");return}link=m[0]+'/';localStorage.setItem('jarvis-link',link);$('#linkf').hidden=true;await look();add('said','Linked. I can do things on your laptop from here now.')};
+  async function look(){if(link)try{const r=await fetch(link+'state',{signal:AbortSignal.timeout(4000)});if(r.status===404){link='';localStorage.removeItem('jarvis-link');laptop=false;info=""}else{const d=await r.json(),t=d.timers&&d.timers[0];laptop=d.on;info=!d.on?"laptop remote is off, using your server":t?(t.name||t.kind)+": "+Math.ceil(Math.max(0,t.left)/60)+" min left":""}}catch(e){laptop=false;info=''}
+    $('#jstate').textContent=info&&(laptop||butler)?info:laptop?'on your laptop':butler?'on your server':'not reachable from here';if(!busy)$('#ring').className=laptop||butler?'on':'';$('#voice').hidden=laptop;chips()}
+  function trouble(p){p.textContent="He doesn't answer here right now. ";const a=document.createElement('a');a.href=NAS;a.textContent='Open him on the server';a.style.color='#7fc8ff';p.append(a)}
+  async function ask(q){if(busy)return;busy=true;halt=new AbortController();$('#yes').hidden=true;$('#ring').className='busy';$('#send').textContent='Stop';add('mine',q);const p=add('said','\u2026');
+    if(voice&&!laptop){player.src='data:audio/mpeg;base64,';player.play().catch(()=>{})}      // the iPhone only lets sound play that began with a tap
+    try{if(laptop){const r=await fetch(link+'ask',{signal:halt.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})});if(!r.ok)throw 0;const rd=r.body.getReader(),w=new TextDecoder();let rest='',text='';for(;;){const{done,value}=await rd.read();rest+=w.decode(value||new Uint8Array(),{stream:!done});const L=rest.split('\n');rest=done?'':L.pop();for(const l of L)if(l.trim()){const d=JSON.parse(l);if(d.say){text+=(text?' ':'')+d.say;p.textContent=text;talk.scrollTop=talk.scrollHeight}if(d.done)$('#yes').hidden=!d.yes}if(done)break}if(!text)p.textContent='Done.'}
+      else{const d=await Promise.race([home('ask?'+new URLSearchParams({q,s:sid}),65000),new Promise((_,no)=>halt.signal.addEventListener('abort',no))]);p.textContent=d.answer||'Done.';$('#yes').hidden=!/(shall i|should i|do you want|want me to|is that right)[^?]*\?\s*$/i.test(d.answer||'');const m=/\/say\/([\w-]+)\.mp3/.exec(d.sound||'');if(voice&&m){player.src='api/say/'+m[1]+'.mp3';player.play().catch(()=>{})}}}
+    catch(e){if(halt.signal.aborted)p.textContent='Stopped.';else trouble(p)}busy=false;$('#send').textContent='Send';talk.scrollTop=talk.scrollHeight;look()}
+  $('#askj').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(busy){if(!q){halt.abort();if(laptop)fetch(link+'stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{})}return}if(!q)return;$('#q').value='';ask(q)};const [y,n]=document.querySelectorAll('#yes button');y.onclick=()=>ask('yes');n.onclick=()=>ask('no');
+  const v=()=>{$('#voice').textContent=voice?'Voice on':'Voice off';$('#voice').setAttribute('aria-pressed',voice)};v();$('#voice').onclick=()=>{voice=!voice;localStorage.setItem('voice',voice?'1':'0');if(!voice)player.pause();v()};
+  // long press on the icon: straight to one of them
+  function jump(){const m=/^#go=(\w+)$/.exec(location.hash);if(m){const t=tiles.find(x=>x.dataset.up===m[1]);history.replaceState(null,'','./');if(t)location.href=t.href}else if(location.hash==='#jarvis'){$('#jarvis').scrollIntoView();$('#q').focus()}}jump();addEventListener('hashchange',jump);
+  chips();up();setInterval(()=>{if(!document.hidden&&!busy)up()},45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()});if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+  var left=0; document.addEventListener('visibilitychange',function(){ if(document.hidden) left=Date.now(); else if(left && Date.now()-left>300000) location.reload(); });
+</script>
+<script src="https://vault.your-tailnet.ts.net:8443/card.js" defer></script>
+</body>
+</html>
