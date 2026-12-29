@@ -8,12 +8,14 @@ I'm Daniel Johnson, an electrical engineering student. This year I stopped only 
 
 | Project | What it does |
 |---|---|
-| [DAJ](https://github.com/danieltakesgoodcare-ops/daj) | Sorts class files, searches your own notes and records lectures, with AI on your own computer |
-| [Strike Notes](https://github.com/danieltakesgoodcare-ops/strike-notes) | Handwriting notebook for engineers: solves handwritten math, runs the circuit you drew, exports it to Multisim, MATLAB and Simulink |
+| [DAJ](https://github.com/danieltakesgoodcare-ops/daj) | Sorts class files, searches your own notes and records lectures, with AI on your own computer. Shares study packs with the names taken out |
+| [Strike Notes](https://github.com/danieltakesgoodcare-ops/strike-notes) | Handwriting notebook for engineers: solves handwritten math, runs the circuit you drew, exports it to Multisim, MATLAB and Simulink, makes big PDFs smaller |
 | [Nap Desk](https://github.com/danieltakesgoodcare-ops/napdesk) | Keeps you working with local models when your cloud AI hits its limit |
 | [Engineer badge](https://github.com/danieltakesgoodcare-ops/engineer-badge-nfc) | Name badge with e-paper and NFC. Designed and checked on the computer, not ordered yet |
 
 ![A messy hand-drawn circuit, running in Strike Notes](photos/7-strike-notes.jpg)
+
+**They work together now:** open a file or an answer from DAJ in Strike Notes and write on it with a pen ([video](https://danieltakesgoodcare-ops.github.io/daj/)). The PDF tool follows the idea of [CompressPDF](https://github.com/OpenToolKit/CompressPDF) by OpenToolKit, a great free and open source tool.
 
 ## My home lab
 
@@ -36,7 +38,7 @@ These folders are snapshots of my own setup with the private parts taken out. Th
 
 - **Echo Dot:** opened it to put my own software on. It needs three solder joints first, so that's a 2027 job.
 - **Smart mirror:** fixed a friend's 27-inch mirror display.
-- **3D printer:** got a used Ender 3 going.
+- **3D printers:** got a used Ender 3 going. A free FlashForge Finder is on the bench next, with new hot ends and a loose motor cable to fix.
 
 ![Echo Dot, opened](photos/2-echo-dot-opened.jpg)
 ![Ender 3](photos/3-3d-printer.jpg)
