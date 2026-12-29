@@ -30,6 +30,8 @@ An old desktop PC became a TrueNAS server: photos (Immich), movies (Jellyfin), a
 
 These folders are snapshots of my own setup with the private parts taken out. They're here to read and borrow from. They won't run as they are.
 
+**New: [Obsidian as the brain of my AI helpers](obsidian-brain)**, with a template vault. My AI helpers keep their notes in one folder, and Obsidian shows it on all my devices, synced through my own server.
+
 ## Hands on
 
 - **Echo Dot:** opened it to put my own software on. It needs three solder joints first, so that's a 2027 job.
