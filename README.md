@@ -2,6 +2,8 @@
 
 I'm Daniel Johnson, an electrical engineering student. This year I stopped only chatting with AI and started building with it. I plan, direct and test. AI coding tools (mostly Claude) write most of the code. The screwdriver work is mine.
 
+**The last three weeks in numbers** (December 9 to 31, counted from the logs): more than 1,700 prompts from me, about 33,000 steps by AI, and one shared to-do list that held it all together.
+
 ![Inside of the home server](photos/1-home-server.jpg)
 
 ## Apps you can use
@@ -10,6 +12,7 @@ I'm Daniel Johnson, an electrical engineering student. This year I stopped only 
 |---|---|
 | [DAJ](https://github.com/danieltakesgoodcare-ops/daj) | Sorts class files, searches your own notes and records lectures, with AI on your own computer. Shares study packs with the names taken out |
 | [Strike Notes](https://github.com/danieltakesgoodcare-ops/strike-notes) | Handwriting notebook for engineers: solves handwritten math, runs the circuit you drew, exports it to Multisim, MATLAB and Simulink, makes big PDFs smaller |
+| [Duet Window](https://github.com/danieltakesgoodcare-ops/duet-window) | New: gives Claude Duet a window of its own on Windows, with a hotkey. Unofficial |
 | [Nap Desk](https://github.com/danieltakesgoodcare-ops/napdesk) | Keeps you working with local models when your cloud AI hits its limit |
 | [Engineer badge](https://github.com/danieltakesgoodcare-ops/engineer-badge-nfc) | Name badge with e-paper and NFC. Designed and checked on the computer, not ordered yet |
 
@@ -34,11 +37,21 @@ These folders are snapshots of my own setup with the private parts taken out. Th
 
 **New: [Obsidian as the brain of my AI helpers](obsidian-brain)**, with a template vault. My AI helpers keep their notes in one folder, and Obsidian shows it on all my devices, synced through my own server.
 
+## How the AIs work as a team
+
+Several AI helpers worked on this at the same time. What kept them from getting in each other's way:
+
+1. **One list of open work.** A helper marks a job before starting it, so nothing gets done twice.
+2. **One shared notebook.** They read it before they start and write down what they did. It's a plain folder that I open in Obsidian.
+3. **The right AI for the job.** Claude builds. Free models on my own server handle small tasks.
+4. **One checks another's work.** Then I test it.
+5. **My yes comes first** for anything that posts, buys or deletes.
+
 ## Hands on
 
 - **Echo Dot:** opened it to put my own software on. It needs three solder joints first, so that's a 2027 job.
 - **Smart mirror:** fixed a friend's 27-inch mirror display.
-- **3D printers:** got a used Ender 3 going. A free FlashForge Finder is on the bench next, with new hot ends and a loose motor cable to fix.
+- **3D printers:** two used ones on the bench, an Ender 3 and a free FlashForge Finder. Both still need repairs.
 
 ![Echo Dot, opened](photos/2-echo-dot-opened.jpg)
 ![Ender 3](photos/3-3d-printer.jpg)
