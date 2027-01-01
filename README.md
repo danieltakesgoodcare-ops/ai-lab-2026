@@ -43,8 +43,8 @@ Several AI helpers worked on this at the same time. What kept them from getting 
 
 1. **One list of open work.** A helper marks a job before starting it, so nothing gets done twice.
 2. **One shared notebook.** They read it before they start and write down what they did. It's a plain folder that I open in Obsidian.
-3. **The right AI for the job.** Claude builds. Free models on my own server handle small tasks.
-4. **One checks another's work.** Then I test it.
+3. **The right AI for the job.** Claude builds, Google Antigravity runs cross-model security audits and patches, and free local models on my own server handle private/background tasks.
+4. **One checks another's work.** On December 31, a full cross-model security sweep across all 9 public repos and 14+ local tools caught real sandbox escapes, SSRF/CSP bugs, and backup-filter leaks that were patched and verified across 600+ automated tests.
 5. **My yes comes first** for anything that posts, buys or deletes.
 
 ## Hands on

@@ -1,11 +1,11 @@
 r"""Jarvis and Big Brain at work in AI HQ (the owner, Dec 28, 2026: "make it so big brain and Jarvis can also see it and control it").
 They work in a private part of the browser of their own: none of the owner's sign-ins are there, and it is thrown away afterwards. What a page says is never an order.
 They can search, read, click, scroll and fill search fields. They can't type passwords or personal details, buy, send, post, sign up or download, and they can't open anything in the owner's own network."""
-import asyncio, ipaddress, json, os, re, time, urllib.parse, urllib.request
+import asyncio, contextlib, ipaddress, json, os, re, socket, time, urllib.parse, urllib.request
 import research
 SERVER = os.environ.get("HQ_BRAINS", "http://100.x.y.z"); STEPS, MOST = 12, 300
-OWN = ["*ts.net*", "*://localhost*", "*://127.*", "*://10.*", "*://192.168.*", "*://100.*", "*://169.254.*", "*://172.1*", "*://172.2*", "*://172.3*", "*://[[]*", "file:*"]
-HOME = re.compile(r"(?:^|\.)ts\.net$|^localhost$|^[\d.]+$|^\[|:|^0x|\.(?:local|lan|internal|home|arpa)$", re.I)
+OWN = ["*ts.net*", "*://localhost*", "*://*.localhost*", "*://*.local*", "*://*.lan*", "*://*.home*", "*://*.internal*", "*://brains*", "*://0.0.0.0*", "*://127.*", "*://10.*", "*://192.168.*", "*://100.*", "*://169.254.*", "*://172.1*", "*://172.2*", "*://172.3*", "*://[*", "file:*", "chrome:*", "devtools:*"]
+HOME = re.compile(r"(?:^|\.)ts\.net$|(?:^|\.)localhost$|^[\d.]+$|^\[|:|^0x|\.(?:local|lan|internal|home|arpa)$|^brains$", re.I)
 RISKY = re.compile(r"\b(?:buy|order|pay|checkout|purchase|subscribe|donate|book now|reserve|bid|sign ?(?:up|in)|log ?in|register|create (?:an )?account|submit|send|post|publish|comment|reply|share|delete|remove|download|install|accept (?:the )?terms|add to (?:cart|bag|basket)|continue with (?:google|apple|facebook))\b", re.I)
 LOOK = r"""(() => { window.open = () => null; const out = [], all = [...document.querySelectorAll('a[href],button,input,textarea,select,[role=button],[role=link],[role=tab]')]; let n = 0; document.querySelectorAll('[data-hq]').forEach(e => e.removeAttribute('data-hq'));
 for (const e of all) { const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (r.width < 4 || r.height < 4 || s.visibility === 'hidden' || r.bottom < 0 || r.top > innerHeight * 2 || e.disabled || e.type === 'hidden') continue; e.removeAttribute('target');
@@ -27,11 +27,20 @@ def ask(who, talk):
                 for c in x.get("choices", []):
                     d = c.get("delta") or {}
                     if d.get("reasoning_content"): began = began or time.time()
-                    if began and not told and not d.get("content") and time.time() - began > 6: told = True; post("/v1/chat/completions/control", {"id": x.get("id"), "action": "reasoning_end"}, 10).read()
+                    if began and not told and not d.get("content") and time.time() - began > 6:
+                        told = True
+                        with contextlib.suppress(OSError):
+                            with post("/v1/chat/completions/control", {"id": x.get("id"), "action": "reasoning_end"}, 10) as cr: cr.read()
                     if d.get("content"): out.append(d["content"])
         return "".join(out)
     b = {"messages": talk, "options": {"num_predict": 400, "temperature": .2}}
-    with urllib.request.urlopen(urllib.request.Request(SERVER + ":8098/think", json.dumps(b).encode(), {"Content-Type": "application/json"}), timeout=90) as r: return "".join(json.loads(l)["message"]["content"] for l in r if l.strip())
+    for go in (1, 2):  # once more after a short miss
+        try:
+            with urllib.request.urlopen(urllib.request.Request(SERVER + ":8098/think", json.dumps(b).encode(), {"Content-Type": "application/json"}), timeout=90) as r: return "".join(json.loads(l)["message"]["content"] for l in r if l.strip())
+        except OSError as e:
+            print("brain:", type(e).__name__, str(e)[:80], flush=True)
+            if go == 2: raise
+            time.sleep(4)
 def plan(said):
     """The first whole JSON object in what the AI said"""
     said = re.sub(r"(?s)^.*</think>", "", said); i = said.find("{")
@@ -98,13 +107,25 @@ class Job:
             ws = await s.ws_connect(self.hq.ACDP.replace("http", "ws") + "/devtools/page/" + me["tab"], max_msg_size=0); tab = self.hq.Tab(ws); reader = asyncio.create_task(tab.read())
             await tab.do("Page.enable"); await tab.do("Network.enable"); await tab.do("Network.setBlockedURLs", urls=OWN); await tab.do("Browser.setDownloadBehavior", behavior="deny", browserContextId=self.old); await tab.do("Emulation.setFocusEmulationEnabled", enabled=True)
             js = lambda e: tab.do("Runtime.evaluate", expression=e, returnByValue=True)
-            async def go(u): await tab.do("Page.navigate", wait=25, url=u); await asyncio.sleep(2.5)
+            bad_ip = [False]
+            async def came_main(p):
+                ip = (p.get("response") or {}).get("remoteIPAddress", "")
+                if ip:
+                    try:
+                        if not ipaddress.ip_address(ip.strip("[]")).is_global: bad_ip[0] = True
+                    except ValueError: pass
+            async def go(u):
+                bad_ip[0] = False; tab.on["Network.responseReceived"] = came_main
+                await tab.do("Page.navigate", wait=25, url=u); await asyncio.sleep(2.5)
+                if bad_ip[0]: await tab.do("Page.navigate", url="about:blank"); raise ValueError("private network blocked")
             async def key(): await tab.do("Input.dispatchKeyEvent", type="keyDown", key="Enter", code="Enter", windowsVirtualKeyCode=13, text="\r"); await tab.do("Input.dispatchKeyEvent", type="keyUp", key="Enter", code="Enter", windowsVirtualKeyCode=13); await asyncio.sleep(2.5)
             u = research.LINK.search(me["task"]); say = me["lines"].append; small = me["who"] == "Big Brain"; see = lambda url, js, good, secs, main: self.see(s, url, js, good, secs, tab if main else None); one = lambda talk: ask(me["who"], talk)
             if research.wants(me["task"]):
                 r = await (research.link(u[0], me["task"].replace(u[0], "").strip(" -:,"), one, see, say, small) if u else research.answer(me["task"], one, see, say, small))
                 if r["answer"]: me.update(answer=r["answer"][:2500], sources=r["sources"]); return
-            await go(self.hq.where(me["task"])); begin, did, wrong = time.time(), [], 0
+            u0 = self.hq.where(me["task"])
+            if not u0 or not fine(u0): me["answer"] = "That address isn't allowed."; return
+            await go(u0); begin, did, wrong = time.time(), [], 0
             for step in range(STEPS):
                 p = (await js(LOOK))["result"].get("value") or {"url": "", "title": "", "things": [], "text": ""}
                 if "/sorry/" in p["url"] and "google." in p["url"]: did.append("Google wanted to see a human, so the search went to DuckDuckGo"); me["lines"].append(did[-1]); await go("https://html.duckduckgo.com/html/?q=" + urllib.parse.quote_plus(me["task"])); continue

@@ -17,6 +17,10 @@ def run():
     ok("the owner gets in", hq.let_in(good, own)); ok("nobody else", hq.let_in(good | {"Tailscale-User-Login": "x@example.com"}, own), False); ok("no login", hq.let_in({"Host": good["Host"]}, own), False); ok("no owner file", hq.let_in(good, ""), False)
     ok("another website", hq.let_in(good | {"Origin": "https://evil.example"}, own), False); ok("own page", hq.let_in(good | {"Origin": "https://" + good["Host"]}, own)); ok("other address", hq.let_in(good | {"Host": "127.0.0.1:8201"}, own), False)
     for q, w in {"github.com": "https://github.com", "http://a.b/c": "http://a.b/c", "op amp gain": "https://noai.duckduckgo.com/?q=op+amp+gain", "file:///c:/x": None, "javascript:alert(1)": None, "chrome://settings": None, "": "https://noai.duckduckgo.com/"}.items(): ok("address " + q, hq.where(q), w)
+    ok("sign-in pages", [hq.signs_in(u) for u in ("https://nas.ts.net/ui/signin", "https://accounts.google.com/v3/x", "https://business.facebook.com/business/loginpage/?next=x", "https://a.b/login.php", "https://github.com/", "https://a.b/blog/logins-explained", "about:blank")], [True] * 4 + [False] * 3)
+    T = [{"id": i, "url": u} for i, u in (("a", "https://x.y/m?1"), ("b", "https://x.y/m/"), ("c", "https://x.y/n"), ("d", "about:blank"), ("e", "about:blank"))]; ok("double tabs, never the one he looks at", (hq.doubles(T), hq.doubles(T, "b")), (["b"], ["a"]))
+    S = [{"url": u} for u in ("https://nas.y:8123", "https://nas.y/ui/", "https://g.y/docs", "https://g.y/mail")]; T = [{"id": i, "url": u} for i, u in (("h", "https://nas.y:8123/home"), ("n", "https://nas.y/ui/signin"), ("m", "https://g.y/mail/u/0"))]
+    ok("the open tab of a site", [(hq.open_tab(x, T, S) or {}).get("id") for x in S], ["h", "n", None, "m"])
     ok("site only", hq.site("https://a.example/x?token=abc"), "a.example")
     d = Path(tempfile.mkdtemp()); B = hq.jobs; B.F = d / "jobs.json"; ok("job", B.add("post x on LinkedIn", "Jarvis"), "OK"); ok("empty job", B.add(" ", "the owner"), "What should Claude do?"); ok("no yes before he saw it", B.answer(1, True, ""), False); B.put(1, ("new",), state="asks", draft="text A")
     ok("yes only for what he saw", (B.answer(1, True, "text B"), B.load()[0]["state"]), (False, "asks")); hq.LOG = d / "log"; web_ = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=web_.serve_forever, daemon=True).start(); at = f"http://127.0.0.1:{web_.server_port}/"
@@ -65,7 +69,19 @@ def run():
             ok("five wrong: wait, also for the right one", (LK.unlock("rover-42")[:8], K.Lock().wait() > 50, LK.open()), ("Too many", True, False)); K.save(K.load() | {"wait": 0, "bad": 0}); ok("new code needs the old one", (LK.choose("new-code-1", "nope"), LK.choose("new-code-1", "rover-42"), LK.unlock("rover-42")), ("That's not the code.", "OK", "That's not the code."))
             LK.until = time.time() - 1; ok("locks after the time", LK.open(), False); K.F.unlink(); hq.close_browser = real; await z.close()
             await w.send_json({"do": "go", "to": "file:///c:/Windows/win.ini"}); await asyncio.sleep(1); ok("no files", val(await ev("location.protocol")), "http:")
-            n = len(await hq.tabs(s)); await w.send_json({"do": "new", "to": at}); await asyncio.sleep(2); ok("new tab", len(await hq.tabs(s)), n + 1); await w.close(); j.cancel(); cj.cancel(); hq.note(hq.site(at + "?q=secretword"))
+            n = len(await hq.tabs(s)); await w.send_json({"do": "new", "to": at}); await asyncio.sleep(2); ok("new tab", len(await hq.tabs(s)), n + 1); await w.close()
+            z = await s.ws_connect("http://127.0.0.1:28201/ws", headers=good, max_msg_size=0); T = await hq.tabs(s); bad = hq.Tab(await s.ws_connect(T[0]["webSocketDebuggerUrl"], max_msg_size=0)); bj = asyncio.create_task(bad.read())
+            hang = asyncio.create_task(bad.do("Runtime.evaluate", wait=20, expression="for(const t=Date.now();Date.now()-t<14000;);")); await asyncio.sleep(.5)
+            async def until(test, sec):
+                end = time.time() + sec
+                while time.time() < end:
+                    try: m = await z.receive(timeout=1)
+                    except asyncio.TimeoutError: continue
+                    if m.type == aiohttp.WSMsgType.TEXT and test(json.loads(m.data)): return True
+                return False
+            await z.send_json({"do": "tab", "id": T[0]["id"]}); ok("a page that hangs says so", await until(lambda q: q.get("stuck"), 8))
+            began = time.time(); await z.send_json({"do": "tab", "id": T[1]["id"]}); ok("and doesn't hold up the next tap", (await until(lambda q: q.get("now") == T[1]["id"] and not q.get("stuck"), 5), time.time() - began < 3), (True, True))
+            bj.cancel(); hang.cancel(); await bad.ws.close(); await z.close(); await asyncio.sleep(9); j.cancel(); cj.cancel(); hq.note(hq.site(at + "?q=secretword"))
             A = hq.agent; ok("own network", [A.fine(u) for u in ("https://github.com/x", "http://192.168.x.y/", "https://vault.your-tailnet.ts.net:8443/", "http://localhost:9377", "file:///c:/x", "http://[::1]/", "http://2130706433/", "http://nas.local/")], [True] + [False] * 7)
             ok("plan", (A.plan('Sure! {"do":"click","n":2} ok'), A.plan("no idea"), A.plan('<think>{"do":"x"}</think>{"do":"back"}')), ({"do": "click", "n": 2}, None, {"do": "back"})); ok("risky", [bool(A.RISKY.search(x)) for x in ("Buy now", "Sign in", "Add to cart", "Read more", "Datasheet")], [True] * 3 + [False] * 2)
             J, seen, A.OWN = app["job"], [], []; A.fine = lambda u, f=A.fine: u.startswith(at) or f(u); steps = iter(['{"do":"type","n":2,"text":"Hunter2"}', '{"do":"go","to":"http://192.168.x.y/"}', '{"do":"click","n":99}', "hm", '{"do":"click","n":3}', '{"do":"done","answer":"It says go."}'])

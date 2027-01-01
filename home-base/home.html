@@ -134,7 +134,11 @@
   <div class="grid-t">
     <a class="tile" data-up="daj" style="--c:var(--cy)" href="https://daj.your-tailnet.ts.net"><span class="arr">&rarr;</span><div class="ic">📓</div><div class="nm">DAJ</div><div class="ds">class notes</div></a>
     <a class="tile" data-up="brain" style="--c:var(--vi)" href="http://your-server.your-tailnet.ts.net:11500"><span class="arr">&rarr;</span><div class="ic">🧠</div><div class="nm">Big Brain</div><div class="ds">private AI</div></a>
-    <a class="tile" style="--c:var(--vi)" href="../hq/"><span class="arr">&rarr;</span><div class="ic">🛰️</div><div class="nm">AI HQ</div><div class="ds">the AI's browser, live</div></a>
+    <a class="tile" data-up="council" style="--c:var(--gr)" href="https://your-laptop.your-tailnet.ts.net/council/"><span class="arr">&rarr;</span><div class="ic">🏛️</div><div class="nm">Council</div><div class="ds">pick or mix AI models</div></a>
+    <a class="tile" style="--c:var(--am)" href="https://claude.ai/duet" target="_blank" rel="noopener"><span class="arr">&rarr;</span><div class="ic">🤝</div><div class="nm">Duet</div><div class="ds">your helper from Jan 3</div></a>
+    <a class="tile" style="--c:var(--gr)" href="https://danieltakesgoodcare-ops.github.io/daj/paste.html" target="_blank" rel="noopener"><span class="arr">&rarr;</span><div class="ic">📐</div><div class="nm">Paste Ready</div><div class="ds">AI answer into Word</div></a>
+    <a class="tile" style="--c:var(--vi)" href="https://your-laptop.your-tailnet.ts.net/hq/"><span class="arr">&rarr;</span><div class="ic">🛰️</div><div class="nm">AI HQ</div><div class="ds">the AI's browser, live</div></a>
+    <a class="tile" style="--c:var(--vi)" href="https://lab.flipper.net" target="_blank" rel="noopener"><span class="arr">&rarr;</span><div class="ic">🐬</div><div class="nm">Flipper</div><div class="ds">flipper lab</div></a>
     <a class="tile" data-up="nap" style="--c:var(--cy)" href="https://napdesk.your-tailnet.ts.net"><span class="arr">&rarr;</span><div class="ic">💤</div><div class="nm">Nap Desk</div><div class="ds">AI queue</div></a>
     <a class="tile" style="--c:var(--mg)" href="https://discord.com/app"><span class="arr">&rarr;</span><div class="ic">🎨</div><div class="nm">Coloring Mill</div><div class="ds">discord agents</div></a>
     <a class="tile" data-up="notes" style="--c:var(--mg)" href="https://notes.your-tailnet.ts.net"><span class="arr">&rarr;</span><div class="ic">✍️</div><div class="nm">Strike Notes</div><div class="ds">lab notebook</div></a>
@@ -181,7 +185,7 @@
   const $=q=>document.querySelector(q),talk=$('#talk'),NAS='http://your-server.your-tailnet.ts.net:8098/phone',tiles=[...document.querySelectorAll('[data-up]')];
   const home=(p,ms)=>fetch('api/'+p,{headers:{'X-Home':'1'},signal:AbortSignal.timeout(ms)}).then(r=>{if(!r.ok)throw 0;return r.json()});
   // which services answer, really checked
-  async function up(){try{const d=await home('up',12000),down=[];for(const t of tiles){const ok=d[t.dataset.up];if(!t.querySelector('.led')){const l=document.createElement('span');l.className='led';t.append(l)}t.classList.toggle('down',!ok);if(!ok)down.push(t.querySelector('.nm').textContent)}
+  async function up(){try{const d=await home('up',12000),down=[];for(const t of tiles){const ok=d[t.dataset.up]!==false;if(!t.querySelector('.led')){const l=document.createElement('span');l.className='led';t.append(l)}t.classList.toggle('down',!ok);if(!ok)down.push(t.querySelector('.nm').textContent)}
       butler=d.jarvis;$('#sys').textContent=down.length?down.length+' OFFLINE':'ALL ONLINE';$('#status').classList.toggle('bad',down.length>0);$('#status').title=down.join(', ')}
     catch(e){butler=false;$('#sys').textContent='LAPTOP ASLEEP';$('#status').classList.add('bad');tiles.forEach(t=>{t.classList.remove('down');const l=t.querySelector('.led');if(l)l.remove()})}look()}
   // Jarvis: on the laptop when this device is linked to it, otherwise on the server
