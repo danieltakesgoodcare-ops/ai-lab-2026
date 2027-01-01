@@ -4,6 +4,10 @@ I'm Daniel Johnson, an electrical engineering student. This year I stopped only 
 
 **The last three weeks in numbers** (December 9 to 31, counted from the logs): more than 1,700 prompts from me, about 33,000 steps by AI, and one shared to-do list that held it all together.
 
+**▶ [Watch the start-to-finish tour (MP4)](docs/tour.mp4)**
+
+[![Watch What I Built With AI in 2026 tour](docs/tour.jpg)](docs/tour.mp4)
+
 ![Inside of the home server](photos/1-home-server.jpg)
 
 ## Apps you can use
